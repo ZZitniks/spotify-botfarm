@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify BotFarm Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">🎵 Spotify BotFarm</h1>
+            <p class="text-gray-600">Automated music streaming service</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-700">Total Tasks</h3>
+                <p class="text-3xl font-bold text-blue-600" id="total-tasks">0</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-700">Pending Tasks</h3>
+                <p class="text-3xl font-bold text-yellow-600" id="pending-tasks">0</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-700">Active Workers</h3>
+                <p class="text-3xl font-bold text-green-600" id="active-workers">0</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-700">Success Rate</h3>
+                <p class="text-3xl font-bold text-purple-600" id="success-rate">0%</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-bold mb-4">Create New Task</h2>
+                    <form hx-post="/api/tasks" hx-target="#task-result" class="space-y-4">
+                        <div>
+                            <label class="block text-gray-700">Track URL</label>
+                            <input type="text" name="track_url" required 
+                                   class="w-full px-3 py-2 border rounded-lg"
+                                   placeholder="https://open.spotify.com/track/...">
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-gray-700">Duration (seconds)</label>
+                                <input type="number" name="duration_seconds" value="180" min="30" max="600"
+                                       class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700">Accounts Count</label>
+                                <input type="number" name="accounts_count" value="1" min="1" max="50"
+                                       class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700">Task Type</label>
+                            <select name="task_type" class="w-full px-3 py-2 border rounded-lg">
+                                <option value="listen">Listen Track</option>
+                                <option value="like">Like Track</option>
+                                <option value="follow">Follow Artist</option>
+                                <option value="playlist">Add to Playlist</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" 
+                                class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700">
+                            Start Task
+                        </button>
+                    </form>
+                    
+                    <div id="task-result" class="mt-4"></div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6 mt-6">
+                    <h2 class="text-xl font-bold mb-4">Recent Tasks</h2>
+                    <div hx-get="/api/tasks?limit=5" hx-trigger="load, every 10s">
+                        <div class="text-center py-4">
+                            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <h2 class="text-xl font-bold mb-4">Control Panel</h2>
+                    
+                    <div class="space-y-4">
+                        <button hx-post="/api/start" hx-target="#control-result"
+                                class="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700">
+                            ▶ Start BotFarm
+                        </button>
+                        
+                        <button hx-post="/api/stop" hx-target="#control-result"
+                                class="w-full bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700">
+                            ⏹ Stop BotFarm
+                        </button>
+                        
+                        <button hx-get="/api/stats" hx-target="#stats-result"
+                                class="w-full bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700">
+                            📊 Refresh Stats
+                        </button>
+                    </div>
+                    
+                    <div id="control-result" class="mt-4"></div>
+                    <div id="stats-result" class="mt-4"></div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-bold mb-4">Account Management</h2>
+                    
+                    <button hx-get="/api/accounts" hx-target="#accounts-list"
+                            class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 mb-4">
+                        👥 Show Accounts
+                    </button>
+                    
+                    <div id="accounts-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        setInterval(() => {
+            htmx.ajax('GET', '/api/stats', '#stats-result');
+        }, 5000);
+
+        document.addEventListener('DOMContentLoaded', function() {
+            htmx.ajax('GET', '/api/stats', '#stats-result');
+        });
+    </script>
+</body>
+</html>
